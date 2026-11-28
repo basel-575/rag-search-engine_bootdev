@@ -1,5 +1,5 @@
 import argparse
-from lib.keyword_search import InvertedIndex, build_command,  match,  stemmer,  tokenize_text
+from lib.keyword_search import InvertedIndex, build_command,  match,  stemmer,  tokenize_text ,single_token
 from lib.search_utils import load_movies, load_stopwords
 
 
@@ -11,6 +11,9 @@ def main() -> None:
     search_parser = subparsers.add_parser("search", help="Search movies using keywords")
     search_parser.add_argument("query", type=str, help="Search query")
     subparsers.add_parser("build", help="Build the inverted index")
+    tf_parser = subparsers.add_parser("tf", help="Get term frequency for a specific term in a document")
+    tf_parser.add_argument("doc_id", type=int, help="Document ID")
+    tf_parser.add_argument("term", type=str, help="Term")
     args = parser.parse_args()
     index = InvertedIndex()
     match args.command:
@@ -42,6 +45,19 @@ def main() -> None:
         case "build":
             build_command()
             pass
+        case "tf":
+            try:
+                index.load()
+            except FileNotFoundError:
+                print("Index not found. Please run 'build' command first.")
+                return
+            try:
+                term = single_token(args.term)
+            except Exception as e:
+                print(f"Error: {e}")
+                return
+            tf = index.get_tf(args.doc_id, term)
+            print(tf)
         case _:
             parser.print_help()
 

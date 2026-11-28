@@ -1,4 +1,5 @@
 import string
+from typing import Counter
 from lib.search_utils import load_movies,load_stopwords
 from nltk.stem import PorterStemmer
 import pickle
@@ -49,11 +50,20 @@ def tokenize_text(text: str) -> list[str]:
     stemmed_tokens = stem_tokens(filtered_tokens, stemmer)
     return stemmed_tokens
 
+
+def single_token(text: str) -> str:
+    tokens = tokenize_text(text)
+    if tokens.__len__() > 1:
+        raise Exception("More than one token found")
+    return tokens[0] if tokens else ""
+
 class InvertedIndex:
     
     def __init__(self):
         self.index = {}
         self.docmap = {}
+        # it should be a dictionary mapping document IDs to Counter objects.
+        self.term_frequencies = {} 
 
     # use your existing tokenize_text helper on the input text,
     # then add each token and document ID to the index.
@@ -63,11 +73,20 @@ class InvertedIndex:
             if token not in self.index:
                 self.index[token] = set()
             self.index[token].add(doc_id)
+            if doc_id not in self.term_frequencies:
+                self.term_frequencies[doc_id] = Counter()
+            self.term_frequencies[doc_id][token] += 1
 
     # It should get the document 
     # IDs for a single preprocessed token and return them as a sorted list in ascending order.
     def get_documents(self, term):
         return sorted(list(self.index.get(term, set())))
+    
+    
+    
+    def get_tf(self, doc_id, term):
+        return self.term_frequencies.get(doc_id, Counter()).get(term, 0)
+    
     #  It should call load_movies(), then add each movie to both the index and the docmap.
     # If you don't have that helper yet, extract your movie-loading code from keyword search into it, returning the movie list. Use each movie's existing id as its document ID.
     # When adding movie data to the index with __add_document(), concatenate the title and description:
@@ -89,6 +108,9 @@ class InvertedIndex:
 
         with open("cache/docmap.pkl", "wb") as docmap_file:
             pickle.dump(self.docmap, docmap_file)
+        
+        with open("cache/term_frequencies.pkl", "wb") as tf_file:
+            pickle.dump(self.term_frequencies, tf_file)
             
     def load(self):
         
@@ -98,6 +120,8 @@ class InvertedIndex:
         with open("cache/docmap.pkl", "rb") as docmap_file:
             self.docmap = pickle.load(docmap_file)
 
+        with open("cache/term_frequencies.pkl", "rb") as tf_file:
+            self.term_frequencies = pickle.load(tf_file)
 
 def build_command():
     index = InvertedIndex()
