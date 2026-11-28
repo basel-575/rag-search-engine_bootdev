@@ -1,7 +1,7 @@
 import argparse
 import lib.constants as CONST
-from lib.keyword_search import InvertedIndex, build_command, bm25_idf_command,  tokenize_text ,single_token,bm25_tf_command
-from lib.search_utils import load_movies, load_stopwords
+from lib.keyword_search import InvertedIndex, build_command, bm25_idf_command
+from lib.keyword_search import tokenize_text ,single_token,bm25_tf_command , bm25_search_command
 
 
 
@@ -27,6 +27,9 @@ def main() -> None:
     bm25_tf_parser.add_argument("term", type=str, help="Term to get BM25 TF score for")
     bm25_tf_parser.add_argument("k1", type=float, nargs="?", default=CONST.BM25_K1, help="Tunable BM25 K1 parameter")
     bm25_tf_parser.add_argument("b", type=float, nargs="?", default=CONST.BM25_B, help="Tunable BM25 B parameter")
+    bm25_search_parser = subparsers.add_parser("bm25search", help="Search movies using BM25 ranking")
+    bm25_search_parser.add_argument("query", type=str, help="Search query")
+    bm25_search_parser.add_argument("limit", type=int,nargs="?", default=5, help="Limit the number of search results")
     args = parser.parse_args()
     index = InvertedIndex()
     match args.command:
@@ -117,6 +120,18 @@ def main() -> None:
             try:
                 bm25_tf = bm25_tf_command(args.doc_id, args.term, args.k1)
                 print(f"BM25 TF score of '{args.term}' in document '{args.doc_id}': {bm25_tf:.2f}")
+            except FileNotFoundError:
+                print("Index not found. Please run 'build' command first.")
+                return
+            except Exception as e:
+                print(f"Error: {e}")
+                return
+            pass
+        case "bm25search":
+            try:
+                results = bm25_search_command(args.query, args.limit)
+                for i, (movie, score) in enumerate(results, start=1):
+                    print(f"{i}. ({movie['id']}) {movie['title']} - Score: {score:.2f}")
             except FileNotFoundError:
                 print("Index not found. Please run 'build' command first.")
                 return
