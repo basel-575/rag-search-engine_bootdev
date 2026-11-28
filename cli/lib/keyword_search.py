@@ -1,5 +1,5 @@
 import string
-from lib.search_utils import load_movies
+from lib.search_utils import load_movies,load_stopwords
 from nltk.stem import PorterStemmer
 import pickle
         
@@ -39,6 +39,16 @@ def stem_tokens(tokens: list[str], stemmer: PorterStemmer):
         stemmed.append(stemmer.stem(tok))
     return stemmed
 
+# finale tokenization function that combines preprocessing, tokenization, stopword filtering, and stemming
+def tokenize_text(text: str) -> list[str]:
+    clean = preprocess(text)
+    tokens = tokenize(clean)
+    stopwords = load_stopwords()
+    stopwords = preprocess(stopwords).splitlines()
+    filtered_tokens = filterstops(tokens, stopwords)
+    stemmed_tokens = stem_tokens(filtered_tokens, stemmer)
+    return stemmed_tokens
+
 class InvertedIndex:
     
     def __init__(self):
@@ -48,12 +58,11 @@ class InvertedIndex:
     # use your existing tokenize_text helper on the input text,
     # then add each token and document ID to the index.
     def __add_document(self, doc_id, text):
-        tokens = tokenize(text)
+        tokens = tokenize_text(text)
         for token in tokens:
             if token not in self.index:
                 self.index[token] = set()
             self.index[token].add(doc_id)
-        self.docmap[doc_id] = text
 
     # It should get the document 
     # IDs for a single preprocessed token and return them as a sorted list in ascending order.
@@ -67,6 +76,7 @@ class InvertedIndex:
         for movie in data.get("movies", []):
             doc_id = movie.get("id")
             text = f"{movie.get('title', '')} {movie.get('description', '')}"
+            self.docmap[doc_id] = movie
             self.__add_document(doc_id, text)
             
     # A save method. It should save the index and docmap attributes to disk using the pickle module's dump function.
