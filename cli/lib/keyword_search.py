@@ -1,10 +1,11 @@
 import string
 from typing import Counter
-from lib.constants import BM25_K1
+import lib.constants  as CONST
 from lib.search_utils import load_movies,load_stopwords
 from nltk.stem import PorterStemmer
 import pickle
 import math
+import os
 
 stemmer = PorterStemmer()
 
@@ -66,11 +67,14 @@ class InvertedIndex:
         self.docmap = {}
         # it should be a dictionary mapping document IDs to Counter objects.
         self.term_frequencies = {} 
+        self.doc_lengths = {}  # Dictionary to store document lengths
+        self.doc_lengths_path = os.path.join(CONST.CACHE_DIR, "doc_lengths.pkl")
 
     # use your existing tokenize_text helper on the input text,
     # then add each token and document ID to the index.
     def __add_document(self, doc_id, text):
         tokens = tokenize_text(text)
+        self.doc_lengths[doc_id] = len(tokens)
         for token in tokens:
             if token not in self.index:
                 self.index[token] = set()
@@ -99,9 +103,17 @@ class InvertedIndex:
         df = len(self.index.get(term, set()))
         return math.log((N - df + 0.5) / (df + 0.5) + 1)
     
-    def get_bm25_tf(self, doc_id, term, k1=BM25_K1)-> float:
+    def get_bm25_tf(self, doc_id, term, k1=CONST.BM25_K1 , b=CONST.BM25_B)-> float:
         tf = self.get_tf(doc_id, term)
-        return (tf * (k1 + 1)) / (tf + k1)
+        avg_doc_length = self.__get_avg_doc_length()
+        length_norm = 1 - b + b * (self.doc_lengths.get(doc_id, 0) / avg_doc_length)
+        return (tf * (k1 + 1)) / (tf + k1 * length_norm)
+    
+    def __get_avg_doc_length(self) -> float:
+        if not self.doc_lengths:
+            return 0.0
+        total_length = sum(self.doc_lengths.values())
+        return total_length / len(self.doc_lengths)
     
     #  It should call load_movies(), then add each movie to both the index and the docmap.
     # If you don't have that helper yet, extract your movie-loading code from keyword search into it, returning the movie list. Use each movie's existing id as its document ID.
@@ -128,6 +140,9 @@ class InvertedIndex:
         with open("cache/term_frequencies.pkl", "wb") as tf_file:
             pickle.dump(self.term_frequencies, tf_file)
             
+        with open(self.doc_lengths_path, "wb") as doc_lengths_file:
+            pickle.dump(self.doc_lengths, doc_lengths_file)
+            
     def load(self):
         
         with open("cache/index.pkl", "rb") as index_file:
@@ -138,6 +153,9 @@ class InvertedIndex:
 
         with open("cache/term_frequencies.pkl", "rb") as tf_file:
             self.term_frequencies = pickle.load(tf_file)
+            
+        with open(self.doc_lengths_path, "rb") as doc_lengths_file:
+            self.doc_lengths = pickle.load(doc_lengths_file)
 
 def build_command():
     index = InvertedIndex()
@@ -153,8 +171,8 @@ def bm25_idf_command(term: str) -> float:
     term = single_token(term)
     return index.get_bm25_idf(term)
 
-def bm25_tf_command(doc_id: int, term: str,k1: float=BM25_K1) -> float:
+def bm25_tf_command(doc_id: int, term: str,k1: float= CONST.BM25_K1 , b: float= CONST.BM25_B) -> float:
     index = InvertedIndex()
     index.load()
     term = single_token(term)
-    return index.get_bm25_tf(doc_id, term, k1)
+    return index.get_bm25_tf(doc_id, term, k1, b)

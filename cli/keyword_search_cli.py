@@ -1,5 +1,5 @@
 import argparse
-from lib.constants import BM25_K1
+import lib.constants as CONST
 from lib.keyword_search import InvertedIndex, build_command, bm25_idf_command,  tokenize_text ,single_token,bm25_tf_command
 from lib.search_utils import load_movies, load_stopwords
 
@@ -25,7 +25,8 @@ def main() -> None:
     bm25_tf_parser = subparsers.add_parser("bm25tf", help="Get BM25 TF score for a given document ID and term")
     bm25_tf_parser.add_argument("doc_id", type=int, help="Document ID")
     bm25_tf_parser.add_argument("term", type=str, help="Term to get BM25 TF score for")
-    bm25_tf_parser.add_argument("k1", type=float, nargs="?", default=BM25_K1, help="Tunable BM25 K1 parameter")
+    bm25_tf_parser.add_argument("k1", type=float, nargs="?", default=CONST.BM25_K1, help="Tunable BM25 K1 parameter")
+    bm25_tf_parser.add_argument("b", type=float, nargs="?", default=CONST.BM25_B, help="Tunable BM25 B parameter")
     args = parser.parse_args()
     index = InvertedIndex()
     match args.command:
