@@ -3,7 +3,8 @@ from typing import Counter
 from lib.search_utils import load_movies,load_stopwords
 from nltk.stem import PorterStemmer
 import pickle
-        
+import math
+
 stemmer = PorterStemmer()
 
 
@@ -86,6 +87,11 @@ class InvertedIndex:
     
     def get_tf(self, doc_id, term):
         return self.term_frequencies.get(doc_id, Counter()).get(term, 0)
+    
+    def get_idf(self, term):
+        N = len(self.docmap)
+        df = len(self.index.get(term, set()))
+        return math.log((N +1) / (df+1))
     
     #  It should call load_movies(), then add each movie to both the index and the docmap.
     # If you don't have that helper yet, extract your movie-loading code from keyword search into it, returning the movie list. Use each movie's existing id as its document ID.

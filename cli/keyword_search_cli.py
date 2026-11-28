@@ -14,6 +14,8 @@ def main() -> None:
     tf_parser = subparsers.add_parser("tf", help="Get term frequency for a specific term in a document")
     tf_parser.add_argument("doc_id", type=int, help="Document ID")
     tf_parser.add_argument("term", type=str, help="Term")
+    idf_parser = subparsers.add_parser("idf", help="Get inverse document frequency for a specific term")
+    idf_parser.add_argument("term", type=str, help="Term")
     args = parser.parse_args()
     index = InvertedIndex()
     match args.command:
@@ -58,6 +60,20 @@ def main() -> None:
                 return
             tf = index.get_tf(args.doc_id, term)
             print(tf)
+            pass
+        case "idf":
+            try:
+                index.load()
+            except FileNotFoundError:
+                print("Index not found. Please run 'build' command first.")
+                return
+            try:
+                term = single_token(args.term)
+            except Exception as e:
+                print(f"Error: {e}")
+                return
+            idf = index.get_idf(term)
+            print(f"Inverse document frequency of '{args.term}': {idf:.2f}")
         case _:
             parser.print_help()
 
