@@ -93,6 +93,11 @@ class InvertedIndex:
         df = len(self.index.get(term, set()))
         return math.log((N +1) / (df+1))
     
+    def get_bm25_idf(self, term: str) -> float:
+        N = len(self.docmap)
+        df = len(self.index.get(term, set()))
+        return math.log((N - df + 0.5) / (df + 0.5) + 1)
+    
     #  It should call load_movies(), then add each movie to both the index and the docmap.
     # If you don't have that helper yet, extract your movie-loading code from keyword search into it, returning the movie list. Use each movie's existing id as its document ID.
     # When adding movie data to the index with __add_document(), concatenate the title and description:
@@ -136,3 +141,9 @@ def build_command():
     # docs = index.get_documents("merida")
     # if docs:
     #     print(f"First document for 'merida': {docs[0]}")
+    
+def bm25_idf_command(term: str) -> float:
+    index = InvertedIndex()
+    index.load()
+    term = single_token(term)
+    return index.get_bm25_idf(term)
