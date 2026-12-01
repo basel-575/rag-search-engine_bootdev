@@ -105,3 +105,4 @@ def semantic_search(query, limit):
     results = ss.search(query, limit)
     for idx, result in enumerate(results):
         print(f"{idx + 1}. {result['title']} (Score: {result['score']:.4f})\n{result['description']}")
+        

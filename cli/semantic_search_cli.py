@@ -1,6 +1,6 @@
 import argparse
 from lib.semantic_search import verify_model , embed_text , verify_embeddings , embed_query_text , semantic_search
-
+from lib.chunking import chunk_text
 def main() -> None:
     parser = argparse.ArgumentParser(description="Semantic Search CLI")
     subparsers = parser.add_subparsers(dest="command", help="Available commands")
@@ -13,6 +13,9 @@ def main() -> None:
     search_parser = subparsers.add_parser("search", help="Perform semantic search for a given query")
     search_parser.add_argument("query", type=str, help="Query to search for")
     search_parser.add_argument("--limit", type=int, nargs='?', default=5, help="Number of results to return")
+    chunk_parser = subparsers.add_parser("chunk", help="Chunk a given text into smaller pieces")
+    chunk_parser.add_argument("text", type=str, help="Text to chunk")
+    chunk_parser.add_argument("--chunk-size", type=int, nargs='?', default=200, help="Size of each chunk")
     verify_embeddings_parser = subparsers.add_parser("verify-embeddings", help="Verify embeddings for the documents")
     
     args = parser.parse_args()
@@ -28,6 +31,12 @@ def main() -> None:
             verify_embeddings()
         case "search":
             semantic_search(args.query, args.limit)
+        case "chunk":
+            chunks = chunk_text(args.text, args.chunk_size)
+            print(f"Chunking {len(args.text)} characters")
+            for i, chunk in enumerate(chunks, start=1):
+                print(f"{i}. {chunk}")
+            pass
         case _:
             parser.print_help()
 
