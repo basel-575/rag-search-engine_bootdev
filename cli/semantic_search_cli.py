@@ -1,5 +1,5 @@
 import argparse
-from lib.semantic_search import verify_model , embed_text , verify_embeddings , embed_query_text
+from lib.semantic_search import verify_model , embed_text , verify_embeddings , embed_query_text , semantic_search
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Semantic Search CLI")
@@ -10,6 +10,9 @@ def main() -> None:
     embed_text_parser.add_argument("text", type=str, help="Text to generate embedding for")
     embed_query_parser = subparsers.add_parser("embed-query", help="Generate embedding for a given query")
     embed_query_parser.add_argument("query", type=str, help="Query to generate embedding for")
+    search_parser = subparsers.add_parser("search", help="Perform semantic search for a given query")
+    search_parser.add_argument("query", type=str, help="Query to search for")
+    search_parser.add_argument("--limit", type=int, nargs='?', default=5, help="Number of results to return")
     verify_embeddings_parser = subparsers.add_parser("verify-embeddings", help="Verify embeddings for the documents")
     
     args = parser.parse_args()
@@ -23,6 +26,8 @@ def main() -> None:
             embed_query_text(args.query)
         case "verify-embeddings":
             verify_embeddings()
+        case "search":
+            semantic_search(args.query, args.limit)
         case _:
             parser.print_help()
 

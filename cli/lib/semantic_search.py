@@ -39,6 +39,23 @@ class SemanticSearch:
                 return self.embeddings
 
         return self.build_embeddings(documents)
+    
+    def search(self, query, limit):
+        if self.embeddings is None or self.documents is None:
+            raise ValueError("Embeddings and documents must be loaded before searching.")
+        query_embedding = self.generate_embedding(query)
+        similarities = [ (cosine_similarity(query_embedding, emb), doc) for emb, doc in zip(self.embeddings, self.documents) ]
+
+        sorted_results = sorted(similarities, key=lambda x: x[0], reverse=True)[:limit]
+        return [
+            {
+                "score": result[0],
+                "title": result[1]["title"],
+                "description": result[1]["description"]
+            }
+            for result in sorted_results
+        ]
+
 
 def verify_model (model_name:str = "all-MiniLM-L6-v2") -> bool:
     ss = SemanticSearch(model_name)
@@ -61,9 +78,30 @@ def verify_embeddings():
         f"Embeddings shape: {embeddings.shape[0]} vectors in {embeddings.shape[1]} dimensions"
     )
     
+def cosine_similarity(vec1, vec2):
+    if len(vec1) != len(vec2):
+        raise ValueError("Vectors must be of the same length.")
+    dot_product = np.dot(vec1, vec2)
+    norm_vec1 = np.linalg.norm(vec1)
+    norm_vec2 = np.linalg.norm(vec2)
+    if norm_vec1 == 0 or norm_vec2 == 0:
+        return 0.0
+    return dot_product / (norm_vec1 * norm_vec2)
+
+
+
 def embed_query_text(query):
     ss = SemanticSearch()
     embedding = ss.generate_embedding(query)
     print(f"Query: {query}")
     print(f"First 3 dimensions: {embedding[:3]}")
     print(f"Shape: {embedding.shape}")
+    
+    
+def semantic_search(query, limit):
+    ss = SemanticSearch()
+    documents = load_movies().get("movies", [])
+    ss.load_or_create_embeddings(documents)
+    results = ss.search(query, limit)
+    for idx, result in enumerate(results):
+        print(f"{idx + 1}. {result['title']} (Score: {result['score']:.4f})\n{result['description']}")
