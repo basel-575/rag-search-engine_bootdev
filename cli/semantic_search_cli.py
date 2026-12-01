@@ -1,6 +1,9 @@
 import argparse
 from lib.semantic_search import verify_model , embed_text , verify_embeddings , embed_query_text , semantic_search
-from lib.chunking import chunk_text
+from lib.chunking import chunk_text , semantic_chunk_text, embed_chunks
+
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Semantic Search CLI")
     subparsers = parser.add_subparsers(dest="command", help="Available commands")
@@ -18,6 +21,11 @@ def main() -> None:
     chunk_parser.add_argument("--chunk-size", type=int, nargs='?', default=200, help="Size of each chunk")
     chunk_parser.add_argument("--overlap", type=int, nargs='?', default=0, help="Number of overlapping words between chunks")
     verify_embeddings_parser = subparsers.add_parser("verify-embeddings", help="Verify embeddings for the documents")
+    semantic_chunk_parser = subparsers.add_parser("semantic-chunk", help="Chunk a given text into smaller pieces and generate embeddings for each chunk")
+    semantic_chunk_parser.add_argument("text", type=str, help="Text to chunk and generate embeddings for")
+    semantic_chunk_parser.add_argument("--max-chunk-size", type=int, nargs='?', default=4, help="Size of each chunk")
+    semantic_chunk_parser.add_argument("--overlap", type=int, nargs='?', default=0, help="Number of overlapping words between chunks")
+    embed_chunks_parser = subparsers.add_parser("embed-chunks", help="Generate embeddings for a list of chunks")
     
     args = parser.parse_args()
 
@@ -38,6 +46,14 @@ def main() -> None:
             for i, chunk in enumerate(chunks, start=1):
                 print(f"{i}. {chunk}")
             pass
+        case "semantic-chunk":
+            chunks = semantic_chunk_text(args.text, args.max_chunk_size, args.overlap)
+            print(f"Semantically chunking {len(args.text)} characters")
+            for i, chunk in enumerate(chunks, start=1):
+                print(f"{i}. {chunk}")
+            pass
+        case "embed-chunks":
+            embed_chunks()
         case _:
             parser.print_help()
 
