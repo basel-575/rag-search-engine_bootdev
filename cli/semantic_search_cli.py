@@ -1,16 +1,28 @@
 import argparse
-from lib.semantic_search import verify_model
+from lib.semantic_search import verify_model , embed_text , verify_embeddings , embed_query_text
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Semantic Search CLI")
     subparsers = parser.add_subparsers(dest="command", help="Available commands")
     verify_parser = subparsers.add_parser("verify", help="Verify the semantic search model")
     verify_parser.add_argument("model_name", nargs='?', default="all-MiniLM-L6-v2", type=str, help="Name of the model to verify")
+    embed_text_parser = subparsers.add_parser("embed-text", help="Generate embedding for a given text")
+    embed_text_parser.add_argument("text", type=str, help="Text to generate embedding for")
+    embed_query_parser = subparsers.add_parser("embed-query", help="Generate embedding for a given query")
+    embed_query_parser.add_argument("query", type=str, help="Query to generate embedding for")
+    verify_embeddings_parser = subparsers.add_parser("verify-embeddings", help="Verify embeddings for the documents")
+    
     args = parser.parse_args()
 
     match args.command:
         case "verify":
             verify_model(args.model_name)
+        case "embed-text":
+            embed_text(args.text)
+        case "embed-query":
+            embed_query_text(args.query)
+        case "verify-embeddings":
+            verify_embeddings()
         case _:
             parser.print_help()
 
