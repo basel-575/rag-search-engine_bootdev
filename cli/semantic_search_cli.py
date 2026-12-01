@@ -16,6 +16,7 @@ def main() -> None:
     chunk_parser = subparsers.add_parser("chunk", help="Chunk a given text into smaller pieces")
     chunk_parser.add_argument("text", type=str, help="Text to chunk")
     chunk_parser.add_argument("--chunk-size", type=int, nargs='?', default=200, help="Size of each chunk")
+    chunk_parser.add_argument("--overlap", type=int, nargs='?', default=0, help="Number of overlapping words between chunks")
     verify_embeddings_parser = subparsers.add_parser("verify-embeddings", help="Verify embeddings for the documents")
     
     args = parser.parse_args()
@@ -32,7 +33,7 @@ def main() -> None:
         case "search":
             semantic_search(args.query, args.limit)
         case "chunk":
-            chunks = chunk_text(args.text, args.chunk_size)
+            chunks = chunk_text(args.text, args.chunk_size, args.overlap)
             print(f"Chunking {len(args.text)} characters")
             for i, chunk in enumerate(chunks, start=1):
                 print(f"{i}. {chunk}")
