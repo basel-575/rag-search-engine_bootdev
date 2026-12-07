@@ -69,7 +69,10 @@ class InvertedIndex:
         self.term_frequencies = {} 
         self.doc_lengths = {}  # Dictionary to store document lengths
         self.doc_lengths_path = os.path.join(CONST.CACHE_DIR, "doc_lengths.pkl")
-
+        self.docmap_path = os.path.join(CONST.CACHE_DIR, "docmap.pkl")
+        self.index_path = os.path.join(CONST.CACHE_DIR, "index.pkl")
+        self.tf_path = os.path.join(CONST.CACHE_DIR, "term_frequencies.pkl")
+        
     # use your existing tokenize_text helper on the input text,
     # then add each token and document ID to the index.
     def __add_document(self, doc_id, text):
@@ -150,13 +153,13 @@ class InvertedIndex:
     # Use the file path/name cache/docmap.pkl for the docmap.
     # Create the cache directory if it doesn't exist before writing files into it!
     def save(self):
-        with open("cache/index.pkl", "wb") as index_file:
+        with open(self.index_path, "wb") as index_file:
             pickle.dump(self.index, index_file)
 
-        with open("cache/docmap.pkl", "wb") as docmap_file:
+        with open(self.docmap_path, "wb") as docmap_file:
             pickle.dump(self.docmap, docmap_file)
         
-        with open("cache/term_frequencies.pkl", "wb") as tf_file:
+        with open(self.tf_path, "wb") as tf_file:
             pickle.dump(self.term_frequencies, tf_file)
             
         with open(self.doc_lengths_path, "wb") as doc_lengths_file:
@@ -164,13 +167,13 @@ class InvertedIndex:
             
     def load(self):
         
-        with open("cache/index.pkl", "rb") as index_file:
+        with open(self.index_path, "rb") as index_file:
             self.index = pickle.load(index_file)
 
-        with open("cache/docmap.pkl", "rb") as docmap_file:
+        with open(self.docmap_path, "rb") as docmap_file:
             self.docmap = pickle.load(docmap_file)
 
-        with open("cache/term_frequencies.pkl", "rb") as tf_file:
+        with open(self.tf_path, "rb") as tf_file:
             self.term_frequencies = pickle.load(tf_file)
             
         with open(self.doc_lengths_path, "rb") as doc_lengths_file:
