@@ -19,6 +19,9 @@ def normalize_scores(scores: list[float]) -> list[float]:
     #     print(f"Score {i}: {score:.4f}")
     return new_scores
 
+def rrf_score(rank: int, k: int = 60) -> float:
+    return 1 / (k + rank)
+
 
 def hybrid_score(bm25_score: float, semantic_score: float, alpha: float = 0.5) -> float:
     return alpha * bm25_score + (1 - alpha) * semantic_score
@@ -92,13 +95,63 @@ class HybridSearch:
 
         return return_res
 
-    def rrf_search(self, query: str, k: int, limit: int = 10) -> list[dict]:
-        raise NotImplementedError("RRF hybrid search is not implemented yet.")
-    
+    def rrf_search(self, query: str, k: int = 60, limit: int = 10) -> list[dict]:
+        bm25_results = self._bm25_search(query, limit * 500)
+        semantic_results = self.semantic_search.search_chunks(query, limit * 500)
+
+        rrf_results = {}
+
+        for rank, (doc, _) in enumerate(bm25_results, start=1):
+            doc_id = doc["id"]
+            rrf_results[doc_id] = {
+                "doc": doc,
+                "bm25_rank": rank,
+                "semantic_rank": None,
+                "rrf_score": rrf_score(rank, k),
+            }
+
+        for rank, doc in enumerate(semantic_results, start=1):
+            doc_id = doc["id"]
+            score = rrf_score(rank, k)
+            if doc_id not in rrf_results:
+                rrf_results[doc_id] = {
+                    "doc": doc,
+                    "bm25_rank": None,
+                    "semantic_rank": rank,
+                    "rrf_score": score,
+                }
+            else:
+                rrf_results[doc_id]["semantic_rank"] = rank
+                rrf_results[doc_id]["rrf_score"] += score
+
+        sorted_results = sorted(
+            rrf_results.items(),
+            key=lambda item: item[1]["rrf_score"],
+            reverse=True,
+        )
+
+        return_res = []
+        for doc_id, data in sorted_results[:limit]:
+            doc_obj = data["doc"]
+            return_res.append({
+                "id": doc_id,
+                "title": doc_obj["title"],
+                "rrf_score": data["rrf_score"],
+                "bm25_rank": data["bm25_rank"],
+                "semantic_rank": data["semantic_rank"],
+                "description": doc_obj.get("description", "")[:100],
+            })
+
+        return return_res
     
 def weighted_search( query: str, alpha: float, limit: int = 5) -> list[dict]:
     documents = load_movies().get("movies", [])
     hf = HybridSearch(documents)
     return hf.weighted_search(query, alpha, limit)
+
+def rrf_search(query: str, k: int = 60, limit: int = 10) -> list[dict]:
+    documents = load_movies().get("movies", [])
+    hf = HybridSearch(documents)
+    return hf.rrf_search(query, k, limit)
     
     
