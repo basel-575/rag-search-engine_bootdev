@@ -18,13 +18,22 @@ def chunk_text(text: str, chunk_size: int = 200 , overlap: int = 0) -> list[str]
     return chunks
 
 def semantic_chunk_text(text: str, max_chunk_size: int = 4, overlap: int = 0) -> list[str]:
+    text = text.strip()
+    if not text:
+        return []
+    
     x = re.split(r"(?<=[.!?])\s+",text)
     chunks = []
+    
+    if len(x) == 1:
+        if x[0].endswith((".", "!","?")):
+            chunks.append(x[0])
+            return chunks
     
     for i in range(0, len(x), max_chunk_size - overlap):
         if i>0 and i + overlap >= len(x):
             break
-        chunk = x[i:i + max_chunk_size]
+        chunk = [item.strip() for item in x[i:i + max_chunk_size] if item.strip()]
         chunks.append(" ".join(chunk))
     return chunks
 
@@ -76,8 +85,61 @@ class ChunkedSemanticSearch(SemanticSearch):
 
         return self.build_chunk_embeddings(documents)
     
+    def search_chunks(self, query: str, limit: int = 10) -> list[dict]:
+        if self.chunk_embeddings is None or self.chunk_metadata is None or self.documents is None:
+            raise ValueError("Chunk embeddings and documents must be loaded before searching.")
+
+        query_embedding = self.generate_embedding(query)
+
+        chunk_scores = []
+        for idx, chunk_embedding in enumerate(self.chunk_embeddings):
+            score = self.cosine_similarity(query_embedding, chunk_embedding)
+            meta = self.chunk_metadata[idx]
+            chunk_scores.append({
+                "chunk_idx": meta["chunk_idx"],
+                "movie_idx": meta["movie_idx"],
+                "score": float(score),
+            })
+
+        movie_scores = {}
+        for item in chunk_scores:
+            movie_idx = item["movie_idx"]
+            if movie_idx not in movie_scores or item["score"] > movie_scores[movie_idx]["score"]:
+                movie_scores[movie_idx] = item
+
+        sorted_movies = sorted(movie_scores.values(), key=lambda x: x["score"], reverse=True)[:limit]
+
+        results = []
+        for item in sorted_movies:
+            doc = self.documents[item["movie_idx"]]
+            results.append({
+                "id": doc["id"],
+                "title": doc["title"],
+                "description": doc["description"][:100],
+                "score": round(item["score"], 4),
+                "metadata": {"chunk_idx": item["chunk_idx"]},
+            })
+        return results
+
+    def cosine_similarity(self, vec1: np.ndarray, vec2: np.ndarray) -> float:
+        norm1 = np.linalg.norm(vec1)
+        norm2 = np.linalg.norm(vec2)
+        if norm1 == 0 or norm2 == 0:
+            return 0.0
+        return float(np.dot(vec1, vec2) / (norm1 * norm2))
+
 def embed_chunks():
     css = ChunkedSemanticSearch()
     documents = load_movies().get("movies", [])
     embeddings = css.load_or_create_chunk_embeddings(documents)
     print(f"Generated {len(embeddings)} chunked embeddings")
+    
+def search_chunks(query: str, limit: int = 5):
+    css = ChunkedSemanticSearch()
+    documents = load_movies().get("movies", [])
+    css.load_or_create_chunk_embeddings(documents)
+    results = css.search_chunks(query, limit)
+
+    for i, result in enumerate(results, start=1):
+        print(f"\n{i}. {result['title']} (score: {result['score']:.4f})")
+        print(f"   {result['description']}...")

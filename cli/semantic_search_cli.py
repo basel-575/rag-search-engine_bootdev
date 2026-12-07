@@ -1,6 +1,6 @@
 import argparse
 from lib.semantic_search import verify_model , embed_text , verify_embeddings , embed_query_text , semantic_search
-from lib.chunking import chunk_text , semantic_chunk_text, embed_chunks
+from lib.chunking import chunk_text , semantic_chunk_text, embed_chunks , search_chunks
 
 
 
@@ -21,6 +21,9 @@ def main() -> None:
     chunk_parser.add_argument("--chunk-size", type=int, nargs='?', default=200, help="Size of each chunk")
     chunk_parser.add_argument("--overlap", type=int, nargs='?', default=0, help="Number of overlapping words between chunks")
     verify_embeddings_parser = subparsers.add_parser("verify-embeddings", help="Verify embeddings for the documents")
+    search_chunks_parser = subparsers.add_parser("search-chunked", help="Search for chunks matching a query")
+    search_chunks_parser.add_argument("query", type=str, help="Query to search for")
+    search_chunks_parser.add_argument("--limit", type=int, nargs='?', default=5, help="Number of results to return")
     semantic_chunk_parser = subparsers.add_parser("semantic-chunk", help="Chunk a given text into smaller pieces and generate embeddings for each chunk")
     semantic_chunk_parser.add_argument("text", type=str, help="Text to chunk and generate embeddings for")
     semantic_chunk_parser.add_argument("--max-chunk-size", type=int, nargs='?', default=4, help="Size of each chunk")
@@ -40,6 +43,8 @@ def main() -> None:
             verify_embeddings()
         case "search":
             semantic_search(args.query, args.limit)
+        case "search-chunked":
+            search_chunks(args.query, args.limit)
         case "chunk":
             chunks = chunk_text(args.text, args.chunk_size, args.overlap)
             print(f"Chunking {len(args.text)} characters")
