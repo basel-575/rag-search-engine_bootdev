@@ -49,6 +49,7 @@ class SemanticSearch:
         sorted_results = sorted(similarities, key=lambda x: x[0], reverse=True)[:limit]
         return [
             {
+                "id": result[1].get("id"),
                 "score": result[0],
                 "title": result[1]["title"],
                 "description": result[1]["description"]

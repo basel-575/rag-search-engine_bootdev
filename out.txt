@@ -1,0 +1,126 @@
+1. Paddington
+   Hybrid Score: 0.978
+   BM25: 1.000, Semantic: 0.957
+   Deep in the rainforests of Peru, a young bear lives peacefully with his Aunt Lucy and Uncle Pastuzo,
+
+2. The Country Bears
+   Hybrid Score: 0.732
+   BM25: 0.584, Semantic: 0.880
+   Beary Barrington is a young bear who has been raised by a human family and struggles with his identi
+
+3. Legends of the Fall
+   Hybrid Score: 0.726
+   BM25: 0.452, Semantic: 1.000
+   Sick of betrayals the United States government perpetrated on the Native Americans, Colonel William 
+
+4. The Great Bear
+   Hybrid Score: 0.726
+   BM25: 0.605, Semantic: 0.847
+   Jonathan (11 years old) is playing hide in seek with his younger sister Sophie ( 6 years old ), Soph
+
+5. The Edge
+   Hybrid Score: 0.720
+   BM25: 0.544, Semantic: 0.895
+   Charles Morse, an intellectual billionaire with a vast knowledge of survival techniques, accompanies
+
+6. Claws
+   Hybrid Score: 0.715
+   BM25: 0.571, Semantic: 0.860
+   Deep in the pristine wilderness of an Alaskan national forest, a group of hunters embarks on what th
+
+7. The Bear
+   Hybrid Score: 0.702
+   BM25: 0.596, Semantic: 0.809
+   Tilly is a young girl who treasures her beloved teddy bear above all other possessions, carrying it 
+
+8. Bear
+   Hybrid Score: 0.701
+   BM25: 0.587, Semantic: 0.814
+   Businessman Sam, his wife Liz and his musician brother Nick with his girlfriend Christine are drivin
+
+9. Carry On... Up the Khyber
+   Hybrid Score: 0.682
+   BM25: 0.586, Semantic: 0.779
+   Sir Sidney Ruff-Diamond (Sid James) is Queen Victoria's Governor in the British India province of Kh
+
+10. Care Bears Nutcracker Suite
+   Hybrid Score: 0.678
+   BM25: 0.573, Semantic: 0.784
+   At a school called P.S. 5, a teacher named Miss Walker tells some children a version of E. T. A. Hof
+
+11. An Unfinished Life
+   Hybrid Score: 0.678
+   BM25: 0.554, Semantic: 0.802
+   One year ago, a wild bear stole a calf from Mitch (Morgan Freeman) and Einar\u2019s (Robert Redford)
+
+12. Bugs Bunny and the Three Bears
+   Hybrid Score: 0.669
+   BM25: 0.598, Semantic: 0.741
+   The Three Bears are hungry and want something to eat, and plan on luring Goldilocks to them with por
+
+13. Camp Lazlo: Where's Lazlo?
+   Hybrid Score: 0.666
+   BM25: 0.558, Semantic: 0.774
+   The story opens with Lazlo missing, and Clam and Raj relating the tale up to this point.
+The first s
+
+14. Scooby-Doo! WrestleMania Mystery
+   Hybrid Score: 0.666
+   BM25: 0.564, Semantic: 0.769
+   Scooby-Doo and Shaggy win an all-expenses-paid stay at WWE City to watch WrestleMania after beating 
+
+15. The Duchess
+   Hybrid Score: 0.664
+   BM25: 0.692, Semantic: 0.637
+   The movie explores the marriage, relationships, and passions of 18th century aristocrat Georgiana, D
+
+16. Care Bears Movie II: A New Generation
+   Hybrid Score: 0.661
+   BM25: 0.589, Semantic: 0.733
+   Aboard their boat, a yellow bear and a purple horse look after the baby animals known as the Care Be
+
+17. A Bear for Punishment
+   Hybrid Score: 0.653
+   BM25: 0.592, Semantic: 0.715
+   The film begins with the bear family sleeping peacefully at home, when suddenly, the alarms of dozen
+
+18. Zulu Dawn
+   Hybrid Score: 0.653
+   BM25: 0.656, Semantic: 0.650
+   The film is set in British South Africa, in the province of Natal, in January 1879. The first half o
+
+19. Unnatural
+   Hybrid Score: 0.646
+   BM25: 0.540, Semantic: 0.752
+   Deep in the remote wilderness of Alaska, a secretive biotechnology corporation has been conducting i
+
+20. The Berenstain Bears' Christmas Tree
+   Hybrid Score: 0.639
+   BM25: 0.544, Semantic: 0.734
+   It is Christmas Eve in Bear Country and the Bear Family is decorating for Christmas. Now the only th
+
+21. Grizzly Man
+   Hybrid Score: 0.639
+   BM25: 0.571, Semantic: 0.707
+   Timothy Treadwell was an environmental activist and bear enthusiast who spent thirteen summers livin
+
+22. Anchorman: The Legend of Ron Burgundy
+   Hybrid Score: 0.639
+   BM25: 0.490, Semantic: 0.787
+   In 1975, Ron Burgundy is the famous anchorman for a San Diego television station, KVWN Channel 4, wo
+
+23. The Little Polar Bear
+   Hybrid Score: 0.636
+   BM25: 0.527, Semantic: 0.746
+   Lars is a curious and adventurous young polar bear cub living in the Arctic with his father, who is 
+
+24. The Queen
+   Hybrid Score: 0.634
+   BM25: 0.431, Semantic: 0.838
+   The film begins on the eve of the 1997 British general election, which sees Tony Blair (Sheen) elect
+
+25. Grizzly
+   Hybrid Score: 0.632
+   BM25: 0.514, Semantic: 0.751
+   Deep in the pristine wilderness of a national forest, an enormous eighteen-foot-tall grizzly bear be
+
