@@ -1,5 +1,6 @@
 import os , json
 from textwrap import dedent
+import time
 from unittest import case
 from openai import OpenAI
 from dotenv import load_dotenv
@@ -27,6 +28,71 @@ def enhance_query(query: str, method: str) -> str:
     print(f"Enhanced query ({method}): '{query}' -> '{enhanced_query}'\n")
     return enhanced_query
     
+def _individual_rerank(query: str, documents: list[dict] , method: str = "individual") -> list[dict]:
+    for doc in documents:
+        
+        prompt = get_prompt_reranking(query, method, doc)
+        score = model_query(prompt)
+        try:
+            doc['llm_score'] = float(score)
+        except ValueError:
+            print(f"Warning: Could not convert LLM score '{score}' to float for document '{doc.get('title', '')}'. Setting score to 0.")
+            doc['llm_score'] = 0.0
+        time.sleep(3)  
+    sorted_documents = sorted(documents, key=lambda x: x['llm_score'], reverse=True)
+    return sorted_documents
+
+def _batch_rerank(query: str, documents: list[dict], method: str = "batch") -> list[dict]:
+    movies = []
+    mapping = {}
+    for doc in documents:
+        movie_str = f"{doc['id']}: {doc.get('title', '')} - {doc.get('document', '')}"
+        movies.append(movie_str)
+        mapping[doc['id']] = doc
+        
+    doc_str = "\n".join(movies)
+    prompt = get_prompt_reranking(query, method, doc_str)
+    ranking_response = model_query(prompt)
+    try:
+        ranked_indices = json.loads(ranking_response)
+    except (json.JSONDecodeError, ValueError) as e:
+        print(f"Warning: Could not parse ranking response '{ranking_response}'. Error: {e}. Returning original document order.")
+    # the llm will return a list of document ids in order of relevance, so we need to map them back to the original documents
+    sorted_documents = []
+    for doc_id in ranked_indices:
+        if doc_id in mapping:
+            result = mapping[doc_id]
+            result['new_rank'] = len(sorted_documents) + 1
+            sorted_documents.append(result)
+        else:
+            print(f"Warning: Document ID '{doc_id}' from LLM ranking not found in original documents. Skipping.")
+    return sorted_documents
+
+def _cross_encoder_rerank(query: str, documents: list[dict], method: str = "cross_encoder") -> list[dict]:
+    from sentence_transformers import CrossEncoder
+    cross_encoder_model_name = "cross-encoder/ms-marco-TinyBERT-L2-v2"
+    model = CrossEncoder(cross_encoder_model_name,device="cuda" if os.environ.get("USE_CUDA", "0") == "1" else "cpu",local_files_only=True)
+    pairs = [(query, f"{doc.get('title', '')} - {doc.get('document', '')}") for doc in documents]
+    scores = model.predict(pairs)
+    results_with_scores = []
+    for doc, score in zip(documents, scores):
+        doc['CE_score'] = float(score)
+        results_with_scores.append(doc)
+    sorted_documents = sorted(results_with_scores, key=lambda x: x['CE_score'], reverse=True)
+    return sorted_documents
+
+def rerank_documents(query: str, documents: list[dict], method: str) -> list[dict]:
+    if method is None:
+        return documents
+
+    match method:
+        case "individual":
+            return _individual_rerank(query, documents)
+        case "batch":
+            return _batch_rerank(query, documents)
+        case "cross_encoder":
+            return _cross_encoder_rerank(query, documents)
+    return documents
  
 def model_query(prompt: str) -> str:
     response = client.chat.completions.create(
@@ -90,3 +156,46 @@ def get_prompt(query: str, method: str) -> str:
             """).strip()
         case _:
             return query  
+        
+        
+def get_prompt_reranking(query: str, method: str , doc) -> str:
+    match method:
+        case "individual":
+            return dedent(f"""\
+                Rate how well this movie matches the search query.
+
+                Query: "{query}"
+                Movie: {doc.get("title", "")} - {doc.get("document", "")}
+
+                Consider:
+                - Direct relevance to query
+                - User intent (what they're looking for)
+                - Content appropriateness
+
+                Rate 0-10 (10 = perfect match).
+                Output ONLY the number in your response, no other text or explanation.
+
+                Score:
+            """).strip()
+        case "batch":
+            return dedent(f"""\
+                Rank the movies listed below by relevance to the following search query.
+
+                Query: "{query}"
+
+                Movies:
+                {doc}
+
+                Return the movie IDs in order of relevance, best match first.
+
+                Your response must be a raw JSON array of integers.
+                Do not wrap the JSON in Markdown. Do not use a ```json code block.
+                Do not include any explanatory text.
+
+                For example:
+                [75, 12, 34, 2, 1]
+
+                Ranking:
+            """).strip()
+        case _:
+            return ""
