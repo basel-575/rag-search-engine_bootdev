@@ -1,0 +1,25 @@
+from lib.search_utils import load_golden_dataset
+from lib.hybrid_search import rrf_search
+
+def _calculate_precision_at_k(retrieved_titles: list[str], expected_titles: list[str],k: int) -> float:
+    if not expected_titles:
+        return 0.0
+    retrieved_set = set(retrieved_titles[:k])
+    expected_set = set(expected_titles)
+    true_positives = len(retrieved_set.intersection(expected_set))
+    precision = true_positives / k if k > 0 else 0.0
+    return precision
+
+def evaluate_search_rrf(limit: int = 5):
+    data = load_golden_dataset()
+    print(f"k={limit} \n")
+    for case  in data['test_cases']:
+        query, relevant_docs = case['query'], case['relevant_docs']
+        rrf_results = rrf_search(query, k=60, limit=limit)
+        titles = [result['title'] for result in rrf_results]
+        precision = _calculate_precision_at_k(titles, relevant_docs, limit)
+        print(f"Query: {query}")
+        print(f"Precision@{limit}: {precision:.4f}")
+        print(f"Retrieved: {', '.join(titles)}")
+        print(f"Relevant: {', '.join(relevant_docs)}")
+        print()
