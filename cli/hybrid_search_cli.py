@@ -1,7 +1,7 @@
 import argparse
 
 from lib.hybrid_search import normalize_scores , weighted_search , rrf_search
-
+from lib.llm import enhance_query
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Hybrid Search CLI")
@@ -16,12 +16,12 @@ def main() -> None:
     rrf_parser.add_argument("query", type=str, help="Search query")
     rrf_parser.add_argument("-k", type=int,nargs='?', default=60, help="RRF parameter k")
     rrf_parser.add_argument("--limit", type=int,nargs='?', default=5, help="Number of results to return")
+    rrf_parser.add_argument("--enhance",type=str,nargs='?',const="spell",choices=["spell","rewrite","expand"],default=None,help="Query enhancement method")
     args = parser.parse_args()
 
     match args.command:
         case "normalize":
             normalized_scores = normalize_scores(args.scores)
-            # 
         case "weighted-search":
             results = weighted_search(args.query, args.alpha, args.limit)
             for idx, result in enumerate(results):
@@ -30,7 +30,8 @@ def main() -> None:
                 print(f"   BM25: {result['bm25_score']:.3f}, Semantic: {result['semantic_score']:.3f}")
                 print(f"   {result['description'][:500]}\n")
         case "rrf-search":
-            results = rrf_search(args.query, args.k, args.limit)
+            query = enhance_query(args.query, method=args.enhance) 
+            results = rrf_search(query, args.k, args.limit)
             for idx, result in enumerate(results):
                 print(f"{idx + 1}. {result['title']}")
                 print(f"   RRF Score: {result['rrf_score']:.3f}")
