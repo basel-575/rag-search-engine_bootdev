@@ -16,7 +16,7 @@ client = OpenAI(
   api_key=api_key,
 )
 
-class _cross_encoder_rerank:
+class _cross_encoder_rerank_model:
     _instance = None
     
     def __new__(cls):
@@ -83,7 +83,7 @@ def _batch_rerank(query: str, documents: list[dict], method: str = "batch") -> l
     return sorted_documents
 
 def _cross_encoder_rerank(query: str, documents: list[dict], method: str = "cross_encoder") -> list[dict]:
-    rerank = _cross_encoder_rerank()
+    rerank = _cross_encoder_rerank_model()
     pairs = [(query, f"{doc.get('title', '')} - {doc.get('document', '')}") for doc in documents]
     scores = rerank.model.predict(pairs)
     results_with_scores = []
@@ -118,6 +118,28 @@ def model_query(prompt: str) -> str:
     )
     return response.choices[0].message.content
     
+def evaluate_search(query: str, results:list[dict]) -> list[dict]:   
+    prompt = get_prompt_evaluation(query, results)
+    result = model_query(prompt)
+    scores = []
+    try:
+        scores = json.loads(result)
+        # assign movie titles to scores for better clarity
+        if len(scores) != len(results):
+            print(f"Warning: Number of scores ({len(scores)}) does not match number of results ({len(results)}). Returning empty scores.")
+            print(f"Scores: {scores}")
+            return []
+        for i, score in enumerate(scores):
+            if not isinstance(score, int) or score < 0 or score > 3:
+                print(f"Warning: Invalid score '{score}' for result '{results[i].get('title', '')}'. Scores must be integers between 0 and 3. Returning empty scores.")
+                return []
+            scores[i] = {"title": results[i].get("title", ""), "score": score}
+    except (json.JSONDecodeError, ValueError) as e:
+        print(f"Warning: Could not parse evaluation response '{result}'. Error: {e}. Returning empty scores.")
+        return []
+    
+    return sorted(scores, key=lambda x: x['score'], reverse=True)
+
 def get_prompt(query: str, method: str) -> str:
     match method:
         case "spell":
@@ -211,3 +233,31 @@ def get_prompt_reranking(query: str, method: str , doc) -> str:
             """).strip()
         case _:
             return ""
+        
+def get_prompt_evaluation(query: str, results:list[dict]) -> str:
+    results_str = "\n".join([f"{i+1}. {result.get('title', '')} - {result.get('description', '')[:100]}\
+        | Scores: [BM25 Rank: {result.get('bm25_rank', 'N/A')}, RRF Score: {result.get('rrf_score', 'N/A')}, \
+        LLM Score: {result.get('llm_score', 'N/A')}, New Rank: {result.get('new_rank', 'N/A')}, \
+        Cross-Encoder Score: {result.get('CE_score', 'N/A')}]" for i, result in enumerate(results)])
+    
+    
+    return dedent(f"""\
+        Rate how relevant each result is to this query on a 0-3 scale:
+
+        Query: "{query}"
+
+        Results:
+        {results_str}
+
+        Scale:
+        - 3: Highly relevant
+        - 2: Relevant
+        - 1: Marginally relevant
+        - 0: Not relevant
+
+        Do NOT give any numbers other than 0, 1, 2, or 3.
+
+        Return ONLY the scores in the same order you were given the documents. Return a valid JSON list, nothing else. For example:
+
+        [2, 0, 3, 2, 0, 1]
+    """).strip()

@@ -1,8 +1,18 @@
 import argparse
 
 from lib.hybrid_search import normalize_scores , weighted_search , rrf_search
-from lib.llm import enhance_query,rerank_documents
+from lib.llm import enhance_query,rerank_documents,evaluate_search
+import lib.constants as CONST
+import logging
 
+
+
+logging.basicConfig(
+    level=logging.DEBUG,
+    format="%(asctime)s | %(levelname)s | %(name)s | %(message)s",
+    handlers=[logging.FileHandler(CONST.LOG_FILE_hs)]
+    )
+logger = logging.getLogger(__name__)
 def main() -> None:
     parser = argparse.ArgumentParser(description="Hybrid Search CLI")
     subparsers = parser.add_subparsers(dest="command", help="Available commands")
@@ -18,6 +28,7 @@ def main() -> None:
     rrf_parser.add_argument("--limit", type=int,nargs='?', default=5, help="Number of results to return")
     rrf_parser.add_argument("--enhance",type=str,nargs='?',const="spell",choices=["spell","rewrite","expand"],default=None,help="Query enhancement method")
     rrf_parser.add_argument("--rerank-method",type=str,nargs='?',const="individual",choices=["individual","batch","cross_encoder"],default=None,help="Document reranking method")
+    rrf_parser.add_argument("--evaluate",action="store_true", help="Evaluate the search results using precision, recall, and F1 score")
     args = parser.parse_args()
 
     match args.command:
@@ -32,11 +43,19 @@ def main() -> None:
                 print(f"   {result['description'][:500]}\n")
                 
         case "rrf-search":
+            logger.debug(f"Orignal query: {args.query}")
+            
             query = enhance_query(args.query, method=args.enhance) 
+            logger.debug(f"Enhanced query: {query}")
+            
             limit = args.limit 
             new_limit = limit *5  if args.rerank_method is not None else limit
+            
             results = rrf_search(query, args.k, new_limit)
+            logger.debug(f"Retrieved {len(results)} results: {results}")
+            
             results = rerank_documents(query, results, method=args.rerank_method) [:limit]
+            logger.debug(f"Retrieved {len(results)} results after rerank with '{args.rerank_method}': {[result['title'] for result in results]}")
 
             if args.rerank_method is not None:
                 print(f"Re-ranking top {limit} results using '{args.rerank_method}' method...\n")
@@ -52,6 +71,16 @@ def main() -> None:
                 print(f"   RRF Score: {result['rrf_score']:.3f}")
                 print(f"   BM25 Rank: {result['bm25_rank']}, Semantic Rank: {result['semantic_rank']}")
                 print(f"   {result['description'][:100]}\n")
+            if args.evaluate:
+                scores = evaluate_search(query, results)
+                logger.debug(f"Evaluation scores for query '{query}': {scores}")
+                if scores is None or len(scores) == 0:
+                    print(f"Evaluation scores for query '{query}': No relevant documents found.")
+                else:
+                    for idx, result in enumerate(scores):
+                        title = result['title']
+                        score = result['score']
+                        print(f"{idx + 1}. {title}: {score}/3")
         case _:
             parser.print_help()
 

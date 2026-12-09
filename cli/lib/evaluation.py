@@ -2,6 +2,7 @@ from lib.search_utils import load_golden_dataset
 from lib.hybrid_search import HybridSearch
 from lib.search_utils import load_movies
 
+
 def _calculate_precision_at_k(retrieved_titles: list[str], expected_titles: list[str],k: int) -> float:
     if not expected_titles:
         return 0.0
@@ -31,9 +32,11 @@ def evaluate_search_rrf(limit: int = 5):
         titles = [result['title'] for result in rrf_results]
         precision = _calculate_precision_at_k(titles, relevant_docs, limit)
         recall = _calculate_recall_at_k(titles, relevant_docs, limit)
+        f1_score = (2 * precision * recall) / (precision + recall) if (precision + recall) > 0 else 0.0
         print(f"Query: {query}")
         print(f"Precision@{limit}: {precision:.4f}")
         print(f"Recall@{limit}: {recall:.4f}")
+        print(f"F1 Score: {f1_score:.4f}")
         print(f"Retrieved: {', '.join(titles)}")
         print(f"Relevant: {', '.join(relevant_docs)}")
         print()
