@@ -121,6 +121,7 @@ class ChunkedSemanticSearch(SemanticSearch):
             })
         return results
 
+    #TODO: make it a matrix retrival instead of a for loop, to speed up the search    
     def cosine_similarity(self, vec1: np.ndarray, vec2: np.ndarray) -> float:
         norm1 = np.linalg.norm(vec1)
         norm2 = np.linalg.norm(vec2)

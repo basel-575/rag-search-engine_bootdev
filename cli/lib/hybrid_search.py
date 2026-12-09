@@ -36,9 +36,10 @@ class HybridSearch:
         if not os.path.exists(self.idx.index_path):
             self.idx.build()
             self.idx.save()
+        self.idx.load()
+
 
     def _bm25_search(self, query: str, limit: int) -> list[dict]:
-        self.idx.load()
         return self.idx.bm25_search(query, limit)
 
     def weighted_search(self, query: str, alpha: float, limit: int = 5) -> list[dict]:

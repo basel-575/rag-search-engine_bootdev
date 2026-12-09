@@ -1,9 +1,11 @@
 import os , json
 from textwrap import dedent
 import time
+import lib.constants as CONST
 from unittest import case
 from openai import OpenAI
 from dotenv import load_dotenv
+from sentence_transformers import CrossEncoder
 
 
 load_dotenv()
@@ -14,7 +16,18 @@ client = OpenAI(
   api_key=api_key,
 )
 
-
+class _cross_encoder_rerank:
+    _instance = None
+    
+    def __new__(cls):
+        if cls._instance is None:
+            cls._instance = super().__new__(cls)
+            cls._instance.model = CrossEncoder(
+                CONST.CEM_NAME,
+                device="cuda" if os.environ.get("USE_CUDA", "0") == "1" else "cpu",
+                local_files_only=True,
+            )
+        return cls._instance
 
 
 
@@ -57,6 +70,7 @@ def _batch_rerank(query: str, documents: list[dict], method: str = "batch") -> l
         ranked_indices = json.loads(ranking_response)
     except (json.JSONDecodeError, ValueError) as e:
         print(f"Warning: Could not parse ranking response '{ranking_response}'. Error: {e}. Returning original document order.")
+        return documents
     # the llm will return a list of document ids in order of relevance, so we need to map them back to the original documents
     sorted_documents = []
     for doc_id in ranked_indices:
@@ -69,11 +83,9 @@ def _batch_rerank(query: str, documents: list[dict], method: str = "batch") -> l
     return sorted_documents
 
 def _cross_encoder_rerank(query: str, documents: list[dict], method: str = "cross_encoder") -> list[dict]:
-    from sentence_transformers import CrossEncoder
-    cross_encoder_model_name = "cross-encoder/ms-marco-TinyBERT-L2-v2"
-    model = CrossEncoder(cross_encoder_model_name,device="cuda" if os.environ.get("USE_CUDA", "0") == "1" else "cpu",local_files_only=True)
+    rerank = _cross_encoder_rerank()
     pairs = [(query, f"{doc.get('title', '')} - {doc.get('document', '')}") for doc in documents]
-    scores = model.predict(pairs)
+    scores = rerank.model.predict(pairs)
     results_with_scores = []
     for doc, score in zip(documents, scores):
         doc['CE_score'] = float(score)
