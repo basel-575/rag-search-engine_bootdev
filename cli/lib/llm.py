@@ -29,7 +29,11 @@ class _cross_encoder_rerank_model:
             )
         return cls._instance
 
-
+def rag_answer(query: str, documents: list[dict], method: str) -> str:
+    # doc_str = "\n".join([f"{doc.get('title', '')} - {doc.get('document', '')}" for doc in documents])
+    prompt = get_prompt_docs(query, method, documents)
+    answer = model_query(prompt)
+    return answer
 
 def enhance_query(query: str, method: str) -> str:
     if method is None:
@@ -44,7 +48,7 @@ def enhance_query(query: str, method: str) -> str:
 def _individual_rerank(query: str, documents: list[dict] , method: str = "individual") -> list[dict]:
     for doc in documents:
         
-        prompt = get_prompt_reranking(query, method, doc)
+        prompt = get_prompt_docs(query, method, doc)
         score = model_query(prompt)
         try:
             doc['llm_score'] = float(score)
@@ -64,7 +68,7 @@ def _batch_rerank(query: str, documents: list[dict], method: str = "batch") -> l
         mapping[doc['id']] = doc
         
     doc_str = "\n".join(movies)
-    prompt = get_prompt_reranking(query, method, doc_str)
+    prompt = get_prompt_docs(query, method, doc_str)
     ranking_response = model_query(prompt)
     try:
         ranked_indices = json.loads(ranking_response)
@@ -192,7 +196,7 @@ def get_prompt(query: str, method: str) -> str:
             return query  
         
         
-def get_prompt_reranking(query: str, method: str , doc) -> str:
+def get_prompt_docs(query: str, method: str , doc) -> str:
     match method:
         case "individual":
             return dedent(f"""\
@@ -230,6 +234,73 @@ def get_prompt_reranking(query: str, method: str , doc) -> str:
                 [75, 12, 34, 2, 1]
 
                 Ranking:
+            """).strip()
+        case "answer":
+            return dedent(f"""\
+                You are a RAG agent for Webflyx, a movie streaming service.
+                Your task is to provide a natural-language answer to the user's query based on documents retrieved during search.
+                Provide a comprehensive answer that addresses the user's query.
+
+                Query: {query}
+
+                Documents:
+                {doc}
+
+                Answer:
+            """).strip()
+        case "summarize":
+            return dedent(f"""\
+                Provide information useful to the query below by synthesizing data from multiple search results in detail.
+
+                The goal is to provide comprehensive information so that users know what their options are.
+                Your response should be information-dense and concise, with several key pieces of information about the genre, plot, etc. of each movie.
+
+                This should be tailored to Webflyx users. Webflyx is a movie streaming service.
+
+                Query: {query}
+
+                Search results:
+                {doc}
+
+                Provide a comprehensive 3–4 sentence answer that combines information from multiple sources:
+            """).strip()
+        case "citation":
+            return dedent(f"""\
+                Answer the query below and give information based on the provided documents.
+
+                The answer should be tailored to users of Webflyx, a movie streaming service.
+                If not enough information is available to provide a good answer, say so, but give the best answer possible while citing the sources available.
+
+                Query: {query}
+
+                Documents:
+                {doc}
+
+                Instructions:
+                - Provide a comprehensive answer that addresses the query
+                - Cite sources in the format [1], [2], etc. when referencing information
+                - If sources disagree, mention the different viewpoints
+                - If the answer isn't in the provided documents, say "I don't have enough information"
+                - Be direct and informative
+
+                Answer:
+            """).strip()
+        case "question":
+            return dedent(f"""\
+                Answer the user's question based on the provided movies that are available on Webflyx, a streaming service.
+
+                Question: {query}
+
+                Documents:
+                {doc}
+
+                Instructions:
+                - Answer questions directly and concisely
+                - Be casual and conversational
+                - Don't be cringe or hype-y
+                - Talk like a normal person would in a chat conversation
+
+                Answer:
             """).strip()
         case _:
             return ""
